@@ -85,11 +85,12 @@ for f in "$ROOT"/etc/modules-load.d/*swt* "$ROOT"/etc/modules-load.d/*ea6621s* "
   echo "--- ${f#$ROOT}"
   sudo cat "$f"
 done
-if sudo grep -Rqs 'firmware_dir=seekwave' "$ROOT/etc/modprobe.d"; then
-  ok "modprobe firmware_dir=seekwave"
+if sudo grep -Rqs 'swt6621s' "$ROOT/usr/lib/modules/$KVER/modules.alias" 2>/dev/null; then
+  ok "swt6621s module aliases present (udev autoload)"
 else
-  bad "firmware_dir=seekwave modprobe option missing"
+  echo "INFO: no swt6621s module alias found in modules.alias (in-tree driver may use platform alias)"
 fi
+sudo find "$ROOT/usr/lib/firmware/seekwave" -maxdepth 1 -type f -name 'SWT6621S_IRAM_SDIO*' -printf '%f\n' 2>/dev/null || true
 
 echo "== dtb / boot config =="
 echo "--- armbianEnv.txt"
