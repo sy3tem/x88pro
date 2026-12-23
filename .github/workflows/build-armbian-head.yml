@@ -36,6 +36,15 @@ jobs:
       - name: Check out Armbian build framework
         run: git clone --depth 1 https://github.com/armbian/build.git build
 
+      - name: Drop stale watchdog patches that do not apply to Linux 7.3.10
+        working-directory: build
+        run: |
+          # armbian/build after the 7.3.10 bump carries these three watchdog-suspend
+          # patches with stale context. They are irrelevant to the X88PRO BT/WiFi box.
+          rm -f patch/kernel/archive/rockchip64-7.3/general-dw-wdt-4-hold-reset-across-suspend.patch \
+                patch/kernel/archive/rockchip64-7.3/general-dw-wdt-5-clean-up-resume-error-paths.patch \
+                patch/kernel/archive/rockchip64-7.3/general-dw-wdt-7-fail-suspend-if-reset-assert-fails.patch
+
       - name: Install X88pro userpatches
         run: |
           mkdir -p build/userpatches
