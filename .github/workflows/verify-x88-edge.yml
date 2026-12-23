@@ -39,7 +39,10 @@ jobs:
           find artifacts -maxdepth 3 -type f -printf '%p (%s bytes)\n'
 
       - name: Verify image contents
-        run: bash scripts/verify-x88-edge.sh artifacts | tee verify-report.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/verify-x88-edge.sh artifacts | tee verify-report.txt
 
       - name: Publish GitHub Release
         env:
