@@ -40,6 +40,11 @@ CustomizeX88pro() {
 	export DEBIAN_FRONTEND=noninteractive
 	umask 022
 
+	# Run joilg's WiFi/display provisioning once on first boot.
+	mkdir -p /etc/systemd/system/multi-user.target.wants
+	ln -sf /etc/systemd/system/x88pro-provision.service \
+		/etc/systemd/system/multi-user.target.wants/x88pro-provision.service
+
 	# ---------- 1) login policy ----------
 	echo 'root:hao123.com@@@' | chpasswd
 	passwd -u root >/dev/null 2>&1 || true

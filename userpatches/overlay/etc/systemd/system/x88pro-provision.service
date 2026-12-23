@@ -1,0 +1,16 @@
+[Unit]
+Description=X88pro one-time WiFi/display provisioning
+After=multi-user.target network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/x88pro-provision.done
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 10
+ExecStart=/bin/bash /root/provisioning.sh
+ExecStartPost=/usr/bin/touch /var/lib/x88pro-provision.done
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
