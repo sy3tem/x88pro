@@ -151,8 +151,9 @@ fi
 
 echo "== docker =="
 if sudo test -x "$ROOT/usr/bin/docker"; then ok "docker binary present"; else bad "docker binary missing"; fi
-if sudo grep -A1 '^Package: docker.io$' "$ROOT/var/lib/dpkg/status" | grep -q '^Version:'; then
-  echo "docker.io: $(sudo grep -A1 '^Package: docker.io$' "$ROOT/var/lib/dpkg/status" | tail -n 1)"
+DOCKER_PKG="$(sudo awk 'BEGIN{RS="";FS="\n"} $1=="Package: docker.io" {print $0; exit}' "$ROOT/var/lib/dpkg/status" || true)"
+if [ -n "$DOCKER_PKG" ]; then
+  echo "$DOCKER_PKG" | grep -E '^(Version|Status):' || true
   ok "docker.io package registered"
 else
   bad "docker.io package not registered"
