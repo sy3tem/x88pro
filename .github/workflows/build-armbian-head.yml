@@ -1,3 +1,5 @@
+name: Build X88pro edge image (Ubuntu resolute)
+
 on:
   pull_request:
     paths:
@@ -27,8 +29,6 @@ jobs:
         include:
           - profile: edge
             config: x88pro
-          - profile: vendor
-            config: x88prov
     steps:
       - name: Check out X88pro patches
         uses: actions/checkout@v4
