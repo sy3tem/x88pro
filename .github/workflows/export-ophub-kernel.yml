@@ -45,13 +45,13 @@ jobs:
           [ -f "$ROOT/etc/os-release" ] || { echo "rootfs partition is not p1"; exit 1; }
 
           echo "== /boot =="
-          sudo ls -lh "$ROOT/boot" | head -80
+          sudo ls -lh "$ROOT/boot"
           echo "== modules =="
           sudo ls -d "$ROOT"/usr/lib/modules/* || true
           echo "== headers =="
           sudo ls -d "$ROOT"/usr/src/linux-headers-* || true
           echo "== dtb dir =="
-          sudo ls "$ROOT/boot/dtb/rockchip" | head -30
+          sudo ls "$ROOT/boot/dtb/rockchip"
 
           KVER="$(sudo ls -d "$ROOT"/usr/lib/modules/7.* | head -n 1 | xargs -r basename)"
           echo "KVER=$KVER"
