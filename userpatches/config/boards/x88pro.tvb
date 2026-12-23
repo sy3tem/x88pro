@@ -29,7 +29,7 @@ PACKAGE_LIST_BOARD="rfkill bluetooth bluez bluez-tools"
 
 enable_extension "ea6x21-dkms"			# vendor only
 enable_extension "rk-remotectrl"
-enable_extension "swt6621s-dkms"
+enable_extension "seekwave-swt6621s-dkms"
 enable_extension "ea6x21q"				# only on current and edge
 
 # AIC8800D80 WiFi on SDIO, Bluetooth on UART
@@ -57,4 +57,3 @@ function post_family_config__x88pro_mainline() {
 	esac
 	display_alert "$BOARD" "post_family_config:  Using ${BOOT_FDT_FILE} and SERIALCON=${SERIALCON} for ${BRANCH}" "info"
 }
-
