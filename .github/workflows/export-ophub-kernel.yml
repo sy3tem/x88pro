@@ -1,0 +1,93 @@
+name: Export ophub kernel package (7.3.11 edge)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Release tag that contains the edge .img.xz"
+        required: false
+        default: "x88mini-edge-resolute-7.3.11"
+      kernel_tag:
+        description: "Release tag to host the ophub kernel_rk35xx asset"
+        required: false
+        default: "kernel_rk35xx"
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the edge image from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/img artifacts
+          mkdir -p /tmp/img
+          gh release download "${{ inputs.image_tag }}" --repo "$GITHUB_REPOSITORY" --pattern '*.img.xz' --dir /tmp/img
+          ls -lh /tmp/img
+
+      - name: Extract and repack as an ophub kernel package
+        run: |
+          set -euo pipefail
+          img="$(find /tmp/img -maxdepth 1 -name '*.img.xz' | head -n 1)"
+          [ -n "$img" ]
+          xz -T0 -dc "$img" > /tmp/x88-edge.img
+          LOOP="$(sudo losetup --find --show --partscan /tmp/x88-edge.img)"
+          echo "$LOOP" > /tmp/x88-loop
+          sudo partprobe "$LOOP" 2>/dev/null || true
+          sleep 1
+          sudo mkdir -p /mnt/root
+          sudo mount -o ro "${LOOP}p1" /mnt/root
+          ROOT=/mnt/root
+          [ -f "$ROOT/etc/os-release" ] || { echo "rootfs partition is not p1"; exit 1; }
+
+          echo "== /boot =="
+          sudo ls -lh "$ROOT/boot" | head -80
+          echo "== modules =="
+          sudo ls -d "$ROOT"/usr/lib/modules/* || true
+          echo "== headers =="
+          sudo ls -d "$ROOT"/usr/src/linux-headers-* || true
+          echo "== dtb dir =="
+          sudo ls "$ROOT/boot/dtb/rockchip" | head -30
+
+          KVER="$(sudo ls -d "$ROOT"/usr/lib/modules/7.* | head -n 1 | xargs -r basename)"
+          echo "KVER=$KVER"
+          KV="$(echo "$KVER" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')"
+          [ -n "$KV" ]
+
+          STAGE="/tmp/ophub-kernel/$KV"
+          rm -rf /tmp/ophub-kernel
+          mkdir -p "$STAGE"
+
+          BOOT_FILES="$(sudo find "$ROOT/boot" -maxdepth 1 -type f -name "*${KVER}*" -printf '%f\n')"
+          echo "boot payload files:"
+          echo "$BOOT_FILES"
+          [ -n "$BOOT_FILES" ]
+          sudo tar -czf "$STAGE/boot-${KVER}.tar.gz" -C "$ROOT/boot" $BOOT_FILES
+          sudo tar -czf "$STAGE/dtb-rockchip-${KVER}.tar.gz" -C "$ROOT/boot/dtb/rockchip" .
+          sudo tar --exclude="${KVER}/build" --exclude="${KVER}/source" -czf "$STAGE/modules-${KVER}.tar.gz" -C "$ROOT/usr/lib/modules" "$KVER"
+          sudo tar -czf "$STAGE/header-${KVER}.tar.gz" -C "$ROOT/usr/src/linux-headers-${KVER}" .
+          ( cd "$STAGE" && sha256sum *.tar.gz > sha256sums && ls -lh && cat sha256sums )
+
+          tar -czf "/tmp/${KV}.tar.gz" -C /tmp/ophub-kernel "$KV"
+          ls -lh "/tmp/${KV}.tar.gz"
+          echo "KV=${KV}" >> "$GITHUB_ENV"
+
+      - name: Publish ophub kernel_rk35xx Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KERNEL_TAG: ${{ inputs.kernel_tag }}
+        run: |
+          set -euo pipefail
+          asset="/tmp/${KV}.tar.gz"
+          if gh release view "$KERNEL_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$KERNEL_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$KERNEL_TAG" "$asset" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "ophub kernel_rk35xx — Linux ${KV} edge (from X88pro edge image)" \
+              --notes "Repacked Linux ${KV}-edge-rockchip64 kernel from the X88pro edge image into ophub kernel_rk35xx layout (boot/dtb/modules/header + sha256sums). Used by the ophub rebuild workflow."
+          fi
